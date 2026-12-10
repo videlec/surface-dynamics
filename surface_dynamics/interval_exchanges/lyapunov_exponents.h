@@ -312,15 +312,17 @@ int randomize_length_quad_cover(quad_cover * qcc);
 /* theta_half and steps[0] equal theta and steps[1] of the call with the     */
 /* parameters of the half run.                                               */
 /*                                                                           */
-/* With several vectors, the lengths are renormalized at every Zorich step,  */
-/* but the vectors are orthogonalized (and, on the isotypic path,            */
-/* projected) only at the first Rauzy step where T has grown by at least     */
-/* orthogonalization_time since their last orthogonalization (0: at every    */
-/* Rauzy step), and once more at the end of the half run and of the run if   */
-/* the last step did not, so that the raw sums hold the whole growth of the  */
-/* vectors. The orbit, T and the numbers of steps do not depend on           */
-/* orthogonalization_time. With one vector (top_lyapunov_exponents_H_plus)   */
-/* the lengths are renormalized only once they are small.                    */
+/* On every path, with one vector (top_lyapunov_exponents_H_plus) or         */
+/* several, the lengths move once at the end of each Zorich step and are     */
+/* divided by their total only there, when the total length or the length    */
+/* left to the winner has fallen below LYAPUNOV_RENORMALIZATION_LENGTH (see  */
+/* renormalization_due in quad_cover.c). With several vectors, the vectors   */
+/* are orthogonalized (and, on the isotypic path, projected) only at the     */
+/* first Rauzy step where T has grown by at least orthogonalization_time     */
+/* since their last orthogonalization (0: at every Rauzy step), and once     */
+/* more at the end of the half run and of the run if the last step did not,  */
+/* so that the raw sums hold the whole growth of the vectors. The orbit, T   */
+/* and the numbers of steps do not depend on orthogonalization_time.         */
 int lyapunov_exponents_H_plus(quad_cover *qcc, size_t nb_iterations, double teichmueller_time, double orthogonalization_time, double *theta, double *theta_half, size_t *steps);
 int lyapunov_exponents_isotypic(quad_cover *qcc, size_t nb_iterations, double teichmueller_time, double orthogonalization_time, double *theta, double *theta_half, size_t *steps, size_t nb_char, size_t *dimensions, double* projections);
 /* Projections are applied with a left product to vectors.

@@ -180,7 +180,7 @@ case.
 ## Authors
 
 See [AUTHORS](./AUTHORS) for a list of authors or visit [our zenodo
-page](https://zenodo.org/badge/latestdoi/347440823).
+page](https://doi.org/10.5281/zenodo.13356803).
 
 ## License
 
@@ -192,7 +192,7 @@ option) any later version. See https://www.gnu.org/licenses/.
 ## How to cite this project
 
 If you have used this project to prepare a publication please cite us as
-described [on our zenodo page](https://zenodo.org/badge/latestdoi/347440823).
+described [on our zenodo page](https://doi.org/10.5281/zenodo.13356803).
 
 ## Versions
 
