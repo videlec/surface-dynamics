@@ -1224,6 +1224,12 @@ def build_lyapunov_exponents(o, teichmueller_time=2**16, nb_experiments=10):
     with ``nb_experiments`` experiments (default 10) of Teichmüller time
     ``teichmueller_time`` each (default `2^{16}`).
 
+    On a regular origami, the zeros forced by the automorphism group (see
+    ``Origami_dense_pyx.lyapunov_exponents_forced_zeros``) are left out of
+    the computation and the entry ends with them as exact zeros: the
+    estimate of a zero exponent is a bias of order `\log T / T` in the
+    Teichmüller time `T`, not a fluctuation around zero.
+
     EXAMPLES::
 
         sage: from surface_dynamics import *
@@ -1233,12 +1239,30 @@ def build_lyapunov_exponents(o, teichmueller_time=2**16, nb_experiments=10):
         sage: data = odb.build_lyapunov_exponents(o)
         sage: data       # abs tol .1
         {'L_exp_approx': [0.333348091]}
+
+    Both exponents `\lambda_2` and `\lambda_3` of the Eierlegende
+    Wollmilchsau are forced zeros::
+
+        sage: o = origamis.EierlegendeWollmilchsau()
+        sage: odb.build_lyapunov_exponents(o)
+        {'L_exp_approx': [0.000000000000000, 0.000000000000000]}
     """
     data = {}
 
-    data['L_exp_approx'] = o.lyapunov_exponents_approx(
-        teichmueller_time=teichmueller_time,
-        nb_experiments=nb_experiments)[1:]
+    nb_zeros = o.lyapunov_exponents_forced_zeros() if o.is_regular() else 0
+    if nb_zeros:
+        exponents = o.lyapunov_exponents_approx(
+            nb_vectors=o.genus() - nb_zeros,
+            teichmueller_time=teichmueller_time,
+            nb_experiments=nb_experiments)
+        # The top exponent is always computed, so its parent is that of the
+        # zeros even when it is the only exponent computed.
+        zero = exponents[0].parent().zero()
+        data['L_exp_approx'] = exponents[1:] + [zero] * nb_zeros
+    else:
+        data['L_exp_approx'] = o.lyapunov_exponents_approx(
+            teichmueller_time=teichmueller_time,
+            nb_experiments=nb_experiments)[1:]
 
     return data
 
@@ -1511,9 +1535,14 @@ class OrigamiDatabase(SQLDatabase):
 
             sage: from surface_dynamics import *
 
+        The bias warning of the Lyapunov exponents fires at random, at its
+        nominal rate, on any exponent; a fixed seed keeps this example
+        deterministic::
+
             sage: import os
             sage: import tempfile
             sage: with tempfile.TemporaryDirectory() as tmpdir:  # long time
+            ....:     set_random_seed(0)
             ....:     db_name = os.path.join(tmpdir, 'my_db.db')
             ....:     D = OrigamiDatabase(db_name, read_only=False)
             ....:     D.build(Stratum([4],k=1).odd_component(), 8)  # optional: gap_packages
@@ -1707,9 +1736,14 @@ class OrigamiDatabase(SQLDatabase):
 
             sage: from surface_dynamics import *
 
+        The bias warning of the Lyapunov exponents fires at random, at its
+        nominal rate, on any exponent; a fixed seed keeps this example
+        deterministic::
+
             sage: import os
             sage: import tempfile
             sage: with tempfile.TemporaryDirectory() as tmpdir:  # long time
+            ....:     set_random_seed(0)
             ....:     db1_name = os.path.join(tmpdir, 'the_first_one.db')
             ....:     db2_name = os.path.join(tmpdir, 'the_second_one.db')
             ....:     D1 = OrigamiDatabase(db1_name, read_only=False)
