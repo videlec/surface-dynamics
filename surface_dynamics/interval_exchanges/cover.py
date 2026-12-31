@@ -2878,6 +2878,76 @@ class RegularCover(PermutationCover):
         """
         return self._elts
 
+    def local_monodromies(self):
+        r"""
+        Return the local monodromy of each singularity of the base.
+
+        The local monodromy of a singularity is the product of the elements of
+        :meth:`monodromy` attached to the intervals met around it, each one
+        inverted when the interval is met with the sign ``-1``, multiplied in
+        the order in which the intervals are met. The singularities of the
+        base, marked points included, are listed in the order of
+        ``interval_diagram(sign=True, glue_ends=True)`` of the base.
+
+        OUTPUT: a list of elements of :meth:`group`, one for each singularity
+        of the base
+
+        EXAMPLES::
+
+            sage: from surface_dynamics import *
+            sage: p = iet.Permutation('a b', 'b a')
+            sage: G = QuaternionGroup()
+            sage: a, b = G.gens()
+            sage: p.regular_cover(G, [b, a]).local_monodromies()
+            [(1,3)(2,4)(5,7)(6,8)]
+
+        Marked points of the base over which the cover does not branch have a
+        trivial local monodromy::
+
+            sage: p = iet.Permutation('a b c', 'c b a')
+            sage: p.regular_cover(Zmod(3), [1, 0, 2]).local_monodromies()
+            [1, 1]
+
+        A cover of a quadratic differential::
+
+            sage: p = iet.GeneralizedPermutation('c a a', 'b b c', alphabet='abc')
+            sage: p.regular_cover(Zmod(6), [5, 3, 2]).local_monodromies()
+            [f, f^3, f^3, f^5]
+
+            sage: p = iet.Permutation('a b c d', 'd c b a')
+            sage: pp = p.regular_cover(G, [a, b, a*b, G.one()])
+            sage: pp.local_monodromies()
+            [(1,3)(2,4)(5,7)(6,8)]
+            sage: pp.profile()
+            [12, 12, 12, 12]
+
+        TESTS::
+
+        Over a reduced base::
+
+            sage: q = Stratum({2: 1, -1: 2}, k=2).permutation_representative()
+            sage: q.regular_cover(Zmod(2), [1, 1, 1, 1]).local_monodromies()
+            [1, f, f]
+            sage: q.regular_cover(Zmod(2), [1, 1, 1, 1]).profile()
+            [4, 4, 2, 2]
+
+        The orders of the local monodromies determine the profile::
+
+            sage: p = iet.GeneralizedPermutation('c a a', 'b b c', alphabet='abc')
+            sage: pp = p.regular_cover(Zmod(6), [5, 3, 2])
+            sage: [g.order() for g in pp.local_monodromies()]
+            [6, 2, 2, 6]
+            sage: pp.profile()
+            [6, 6, 2, 2, 2, 2, 2, 2]
+        """
+        out = []
+        for _, word in self._singularity_words():
+            g = self._grp.one()
+            for i, s in word:
+                g = g * (self._elts[i] if s == 1 else self._invs[i])
+            out.append(g)
+        return out
+
     def degree(self):
         r"""
         Return the degree of this regular cover, the cardinality of its deck
@@ -2894,6 +2964,50 @@ class RegularCover(PermutationCover):
         """
         from sage.rings.integer_ring import ZZ
         return ZZ(self._grp.cardinality())
+
+    def _singularity_words(self):
+        r"""
+        Return the word read around each singularity of the base.
+
+        OUTPUT: a list of pairs ``(a, word)``, one for each singularity of the
+        base in the order of ``interval_diagram(sign=True, glue_ends=True)``,
+        where ``a`` is the angle of the singularity divided by `\pi` and
+        ``word`` is a list of pairs ``(i, s)``: ``i`` is the rank of a label in
+        the alphabet of the base and ``s`` is ``1`` or ``-1``
+
+        EXAMPLES::
+
+            sage: from surface_dynamics import *
+            sage: p = iet.Permutation('a b', 'b a')
+            sage: G = QuaternionGroup()
+            sage: a, b = G.gens()
+            sage: p.regular_cover(G, [b, a])._singularity_words()
+            [(2, [(1, 1), (0, 1), (1, -1), (0, -1)])]
+
+            sage: p = iet.GeneralizedPermutation('c a a', 'b b c', alphabet='abc')
+            sage: pp = p.regular_cover(Zmod(6), [5, 3, 2])
+            sage: [word for _, word in pp._singularity_words()]
+            [[(0, -1)], [(0, 1), (2, -1)], [(1, -1)], [(1, 1), (2, 1)]]
+        """
+        rank = self._base.alphabet().rank
+
+        words = []
+        for orbit in self._base.interval_diagram(sign=True, glue_ends=True):
+            flat_orbit = []
+            for x in orbit:
+                if isinstance(x[0], tuple):
+                    flat_orbit.extend(x)
+                else:
+                    flat_orbit.append(x)
+
+            word = []
+            for label, s in flat_orbit:
+                if s != 1 and s != -1:
+                    raise RuntimeError('invalid sign {} in the interval diagram'.format(s))
+                word.append((rank(label), s))
+            words.append((len(orbit), word))
+
+        return words
 
     def profile(self):
         r"""
@@ -2931,28 +3045,9 @@ class RegularCover(PermutationCover):
         from sage.combinat.partition import Partition
 
         d = self.degree()
-        alphabet = self._base.alphabet()
-        rank = alphabet.rank
 
         p = []
-        for orbit in self._base.interval_diagram(sign=True, glue_ends=True):
-            flat_orbit = []
-            for x in orbit:
-                if isinstance(x[0], tuple):
-                    flat_orbit.extend(x)
-                else:
-                    flat_orbit.append(x)
-
-            g = self._grp.one()
-            for label, s in flat_orbit:
-                if s == 1:
-                    g = g * self._elts[rank(label)]
-                elif s == -1:
-                    g = g * self._invs[rank(label)]
-                else:
-                    raise RuntimeError
-
-            a = len(orbit)
+        for (a, _), g in zip(self._singularity_words(), self.local_monodromies()):
             o = g.order()
             assert d % o == 0
             p.extend([o * a] * (d // o))
