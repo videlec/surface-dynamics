@@ -44,7 +44,10 @@
   Lyapunov exponents that they force (a lower bound). Added
   ``Origami.as_regular_cover()``, the regular cover of the torus of a regular
   origami, and the documentation page "Zero Lyapunov exponents of regular
-  covers", which tests the regular examples of Matheus, Yoccoz and Zmiaikou.
+  covers", which tests the regular examples of Matheus, Yoccoz and Zmiaikou,
+  cyclic covers of the pillowcase of Eskin, Kontsevich and Zorich, a
+  quaternionic cover of Filip, Forni and Matheus, and `H^-` of a cover that is
+  not orientable through its orientation cover.
 
 * Added ``RegularCover.orientation_cover()``, the orientation double cover of a
   regular cover that is not orientable, as a regular cover of the same
