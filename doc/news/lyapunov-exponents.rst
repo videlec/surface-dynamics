@@ -36,14 +36,15 @@
   ``nb_iterations`` first is left out of the averages with a
   ``RuntimeWarning``.
 
-* Added ``Origami.isotypic_hodge_data()`` and
-  ``Origami.lyapunov_exponents_forced_zeros()``: for a regular origami, the
-  multiplicity and the Hodge signature of each irreducible character of the
-  automorphism group in the homology, and the number of zero Lyapunov
-  exponents that they force (a lower bound), from the character table of the
-  group. Added the documentation page "Zero Lyapunov exponents of
-  square-tiled surfaces", which tests the regular examples of Matheus,
-  Yoccoz and Zmiaikou.
+* Added ``RegularCover.isotypic_hodge_data()`` and
+  ``RegularCover.lyapunov_exponents_forced_zeros()``: for a regular cover of
+  any permutation, Abelian or quadratic, the multiplicity and the Hodge
+  signature of each irreducible character of the group in the cohomology, by
+  the Chevalley-Weil formula on the local monodromies, and the number of zero
+  Lyapunov exponents that they force (a lower bound). Added
+  ``Origami.as_regular_cover()``, the regular cover of the torus of a regular
+  origami, and the documentation page "Zero Lyapunov exponents of regular
+  covers", which tests the regular examples of Matheus, Yoccoz and Zmiaikou.
 
 * Added ``origamis.RegularOrigami``, the regular origami of a finite group with
   two generators: its squares are the elements of the group, and the two

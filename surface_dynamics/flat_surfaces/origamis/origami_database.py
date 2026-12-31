@@ -1225,10 +1225,11 @@ def build_lyapunov_exponents(o, teichmueller_time=2**16, nb_experiments=10):
     ``teichmueller_time`` each (default `2^{16}`).
 
     On a regular origami, the zeros forced by the automorphism group (see
-    ``Origami_dense_pyx.lyapunov_exponents_forced_zeros``) are left out of
-    the computation and the entry ends with them as exact zeros: the
-    estimate of a zero exponent is a bias of order `\log T / T` in the
-    Teichmüller time `T`, not a fluctuation around zero.
+    ``RegularCover.lyapunov_exponents_forced_zeros``, on the cover given by
+    ``Origami_dense_pyx.as_regular_cover``) are left out of the computation
+    and the entry ends with them as exact zeros: the estimate of a zero
+    exponent is a bias of order `\log T / T` in the Teichmüller time `T`, not
+    a fluctuation around zero.
 
     EXAMPLES::
 
@@ -1249,7 +1250,7 @@ def build_lyapunov_exponents(o, teichmueller_time=2**16, nb_experiments=10):
     """
     data = {}
 
-    nb_zeros = o.lyapunov_exponents_forced_zeros() if o.is_regular() else 0
+    nb_zeros = o.as_regular_cover().lyapunov_exponents_forced_zeros() if o.is_regular() else 0
     if nb_zeros:
         exponents = o.lyapunov_exponents_approx(
             nb_vectors=o.genus() - nb_zeros,

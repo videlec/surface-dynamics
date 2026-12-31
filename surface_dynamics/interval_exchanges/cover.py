@@ -3135,8 +3135,8 @@ class RegularCover(PermutationCover):
 
         The formula follows from the Eichler trace formula ([FarKra92]_,
         V.2.9) applied to the elements of the group. Over the torus with one
-        branch point, it is the formula of the method ``isotypic_hodge_data``
-        of the regular origamis ([FilForMat18]_, Theorem 1.4).
+        branch point, it is the formula of [FilForMat18]_, Theorem 1.4, for a
+        regular origami (see ``as_regular_cover`` of the origamis).
 
         By the Frobenius-Schur indicator of `\chi`, its type is real, complex
         or quaternionic, and `p = q` for the real and the quaternionic

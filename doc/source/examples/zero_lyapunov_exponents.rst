@@ -1,45 +1,63 @@
 .. linkall
 
-Zero Lyapunov exponents of square-tiled surfaces
-================================================
+Zero Lyapunov exponents of regular covers
+=========================================
 
-The automorphism group `G` of a square-tiled surface `M` of genus `g` acts on
-the part `H_1^{(0)}(M)` of its homology that projects to zero in the homology
-of the torus, of dimension `2g - 2`. This part splits into isotypic components
-along the irreducible characters `\chi` of `G`, and the Kontsevich-Zorich
-cocycle preserves each of them. Some components force zero Lyapunov
-exponents, which a numerical experiment can then confirm.
+Let `M \to S` be a regular cover of group `G`, where `M` has genus `g`. The
+group `G` acts on `H^1(M)`, of dimension `2g`, which splits into isotypic
+components along the irreducible characters `\chi` of `G`, and the
+Kontsevich-Zorich cocycle preserves each of them. Some components force zero
+Lyapunov exponents, which a numerical experiment can then confirm.
 
-For a regular square-tiled surface (the automorphism group acts transitively
-on the squares), let `c = r u r^{-1} u^{-1}` be the commutator of the two
-permutations, `N` its order and `m_i` the multiplicity of the eigenvalue
-`e^{2 i \pi i / N}` of `c` in the representation of `\chi`. Then
+Let `g_0` be the genus of `S`, `n` the number of its singularities, marked
+points included, and `c_1, \ldots, c_n` the local monodromies of the cover,
+`c_j` of order `N_j` being a counterclockwise turn around the singularity. Let
+`m_{j,i}` be the multiplicity of the eigenvalue `e^{2 i \pi i / N_j}` of `c_j`
+in the representation of `\chi`, and `t = 1` if `\chi` is the trivial
+character, `t = 0` otherwise. The multiplicity `l` of `\chi` in `H^1(M)`, for
+the action by pullback, and its multiplicities `p` in `H^{1,0}` and `q` in
+`H^{0,1}` are given by the Chevalley-Weil formula
 
-- the multiplicity of `\chi` in `H_1^{(0)}` is `l = \dim \chi - m_0`
-  ([MatYocZmi12]_, Corollary 3.5);
+.. MATH::
 
-- its multiplicities in `H^{1,0}` and `H^{0,1}` are `p = l - q` and
+    l &= (2 g_0 - 2 + n) \dim \chi - \sum_{j=1}^n m_{j,0} + 2 t \\
+    q &= (g_0 - 1) \dim \chi
+         + \sum_{j=1}^n \sum_{i=1}^{N_j - 1} \frac{i}{N_j} m_{j,i} + t \\
+    p &= l - q
 
-  .. MATH::
+which follows from the Eichler trace formula ([FarKra92]_, V.2.9). Then
 
-      q = \frac{l}{2} + \frac{1}{N} \sum_{i=1}^{N-1} \left(i - \frac{N}{2}\right) m_i
+- the component of the trivial character is the pullback of `H^1(S)`, with
+  `l = 2 g_0` and `p = q = g_0`;
 
-  ([FilForMat18]_, Theorem 1.4); `p = q` when `\chi` is real-valued;
+- `p = q` when `\chi` is real-valued;
 
-- among the nonnegative exponents `\lambda_2, \ldots, \lambda_g`, a pair of
-  conjugate characters of complex type gives at least `|p - q| \dim \chi`
-  zeros ([MatYocZmi12]_, Proposition 4.11), and a character of quaternionic
-  type with `l/2` odd at least `\dim \chi` zeros ([MatYocZmi16]_); the real
-  characters, and the quaternionic ones with `l/2` even, force none.
+- among the `g` nonnegative exponents, a pair of conjugate characters of
+  complex type gives at least `|p - q| \dim \chi` zeros ([ForMatZor14]_,
+  Theorem 4), and a character of quaternionic type with `l/2` odd at least
+  `\dim \chi` zeros ([MatYocZmi16]_); the real characters, and the
+  quaternionic ones with `l/2` even, force none.
 
 The type is given by the Frobenius-Schur indicator of `\chi`. The count is a
 lower bound only: it is the number of zeros when the cocycle restricted to the
 components is Zariski dense in `SU(p, q)` or `SO^*(l)`, which is not decided
 here.
 
-These numbers are computed by ``isotypic_hodge_data()`` (one row per character
-up to complex conjugation) and ``lyapunov_exponents_forced_zeros()`` (their
-total).
+These numbers are computed by ``RegularCover.isotypic_hodge_data()`` (one row
+per character up to complex conjugation) and
+``RegularCover.lyapunov_exponents_forced_zeros()`` (their total).
+
+The examples of this page are regular square-tiled surfaces, whose
+automorphism group acts transitively on the squares. Such an origami, given by
+the permutations `r` and `u`, is a regular cover of the torus with one branch
+point, returned by ``as_regular_cover()``. Its local monodromy is the
+commutator `c = r u r^{-1} u^{-1}`, and the formulas are then those of
+[MatYocZmi12]_ (Corollary 3.5: `l = \dim \chi - m_0` for a non trivial
+character, `m_0` being the multiplicity of the eigenvalue 1 of `c`) and
+[FilForMat18]_ (Theorem 1.4). The trivial component is the homology of the
+torus and carries the exponent `\lambda_1 = 1`. In the examples, the zeros are
+counted among the `g - 1` other nonnegative exponents `\lambda_2, \ldots,
+\lambda_g`.
 
 The Eierlegende Wollmilchsau
 ----------------------------
@@ -52,14 +70,15 @@ nonnegative exponents are zero::
     sage: o = origamis.EierlegendeWollmilchsau()
     sage: o.stratum()
     H_3(1^4)
+    sage: c = o.as_regular_cover()
     sage: [(row['dimension'], row['type'], row['multiplicity'], row['signature'], row['zeros'])
-    ....:  for row in o.isotypic_hodge_data()]
-    [(1, 'real', 0, (0, 0), 0),
+    ....:  for row in c.isotypic_hodge_data()]
+    [(1, 'real', 2, (1, 1), 0),
      (1, 'real', 0, (0, 0), 0),
      (1, 'real', 0, (0, 0), 0),
      (1, 'real', 0, (0, 0), 0),
      (2, 'quaternionic', 2, (1, 1), 2)]
-    sage: o.lyapunov_exponents_forced_zeros()
+    sage: c.lyapunov_exponents_forced_zeros()
     2
 
 A zero test on the exponent `\lambda_2`, with only the exponent `\lambda_1 = 1`
@@ -86,10 +105,11 @@ they force 3 zeros among the 9 nonnegative exponents::
     sage: o = origamis.RegularOrigami(r, u)
     sage: o.nb_squares(), o.stratum(), o.is_normal()
     (27, H_10(2^9), True)
+    sage: c = o.as_regular_cover()
     sage: [(row['dimension'], row['type'], row['multiplicity'], row['signature'], row['zeros'])
-    ....:  for row in o.isotypic_hodge_data() if row['multiplicity']]
-    [(3, 'complex', 3, (2, 1), 3)]
-    sage: o.lyapunov_exponents_forced_zeros()
+    ....:  for row in c.isotypic_hodge_data() if row['multiplicity']]
+    [(1, 'real', 2, (1, 1), 0), (3, 'complex', 3, (2, 1), 3)]
+    sage: c.lyapunov_exponents_forced_zeros()
     3
 
 The other 6 exponents are far from zero, and the zero test on the exponent
@@ -117,10 +137,11 @@ zeros among the 50 nonnegative exponents::
     sage: o = origamis.RegularOrigami(r, u)
     sage: o.nb_squares(), o.stratum()
     (125, H_51(4^25))
+    sage: c = o.as_regular_cover()
     sage: [(row['dimension'], row['type'], row['multiplicity'], row['signature'], row['zeros'])
-    ....:  for row in o.isotypic_hodge_data() if row['multiplicity']]
-    [(5, 'complex', 5, (4, 1), 15), (5, 'complex', 5, (3, 2), 5)]
-    sage: o.lyapunov_exponents_forced_zeros()
+    ....:  for row in c.isotypic_hodge_data() if row['multiplicity']]
+    [(1, 'real', 2, (1, 1), 0), (5, 'complex', 5, (4, 1), 15), (5, 'complex', 5, (3, 2), 5)]
+    sage: c.lyapunov_exponents_forced_zeros()
     20
 
 The group `SL(2, \mathbb{F}_5)`
@@ -131,7 +152,10 @@ Generated by the parabolic matrices `\begin{pmatrix} 1 & 1 \\ 0 & 1
 commutator has order 10 ([MatYocZmi12]_, Section 5.3). The multiplicities
 `l` agree with the list of the parabolic case in [MatYocZmi12]_ (with `p = 5`:
 `p - 1` for `V`, `(p - 1)/2` for `W'` and `W''`, `p - 1` for `X_\phi`,
-`(p - 1)/2` for `X'` and `X''`, `p - \tau(-1)` for `W_\tau`, `0` for `U`)::
+`(p - 1)/2` for `X'` and `X''`, `p - \tau(-1)` for `W_\tau`), except for the
+trivial character `U`: the list gives its multiplicity `0` in the part
+`H_1^{(0)}` of the homology that projects to zero in the homology of the
+torus, and the row gives `2`, the homology of the torus::
 
     sage: G = SL(2, 5)
     sage: r = G([1, 1, 0, 1])
@@ -139,9 +163,10 @@ commutator has order 10 ([MatYocZmi12]_, Section 5.3). The multiplicities
     sage: o = origamis.RegularOrigami(G, r, u)
     sage: o.nb_squares(), o.stratum()
     (120, H_55(9^12))
-    sage: data = o.isotypic_hodge_data()
+    sage: c = o.as_regular_cover()
+    sage: data = c.isotypic_hodge_data()
     sage: sorted((row['dimension'], row['multiplicity']) for row in data)
-    [(1, 0), (2, 2), (2, 2), (3, 2), (3, 2), (4, 4), (4, 4), (5, 4), (6, 6)]
+    [(1, 2), (2, 2), (2, 2), (3, 2), (3, 2), (4, 4), (4, 4), (5, 4), (6, 6)]
 
 All the characters are real-valued, so that `p = q`. The quaternionic
 characters of dimension 2, 2 and 6 have `l/2` odd and force `2 + 2 + 6 = 10`
@@ -151,7 +176,7 @@ character of dimension 4 has `l/2 = 2` and forces none::
     sage: [(row['dimension'], row['multiplicity'], row['zeros'])
     ....:  for row in data if row['type'] == 'quaternionic']
     [(2, 2, 2), (2, 2, 2), (4, 4, 0), (6, 6, 6)]
-    sage: o.lyapunov_exponents_forced_zeros()
+    sage: c.lyapunov_exponents_forced_zeros()
     10
 
 The other 44 exponents are away from zero, and the zero test on the exponent
@@ -173,8 +198,9 @@ The group `SL(2, \mathbb{F}_7)`
 With the same generators, the commutator is elliptic, of order 8. The
 multiplicities `l` agree with the elliptic case of [MatYocZmi12]_ (with
 `p = 7`: `6` for `V`, `8` and `6` for the two `W_\tau`, `4` for `W'` and
-`W''`, `6`, `4` and `6` for the three `X_\phi`, `2` for `X'` and `X''`, `0`
-for `U`); a complex pair is counted twice::
+`W''`, `6`, `4` and `6` for the three `X_\phi`, `2` for `X'` and `X''`), with
+`2` instead of `0` for the trivial character `U` as above; a complex pair is
+counted twice::
 
     sage: G = SL(2, 7)
     sage: r = G([1, 1, 0, 1])
@@ -182,10 +208,11 @@ for `U`); a complex pair is counted twice::
     sage: o = origamis.RegularOrigami(G, r, u)
     sage: o.nb_squares(), o.stratum()
     (336, H_148(7^42))
-    sage: data = o.isotypic_hodge_data()
+    sage: c = o.as_regular_cover()
+    sage: data = c.isotypic_hodge_data()
     sage: sorted(sum(([(row['dimension'], row['multiplicity'])] * (2 if row['type'] == 'complex' else 1)
     ....:             for row in data), []))
-    [(1, 0), (3, 2), (3, 2), (4, 4), (4, 4), (6, 4), (6, 6), (6, 6), (7, 6), (8, 6), (8, 8)]
+    [(1, 2), (3, 2), (3, 2), (4, 4), (4, 4), (6, 4), (6, 6), (6, 6), (7, 6), (8, 6), (8, 8)]
 
 The complex characters have `p = q` and force no zero; the two quaternionic
 characters of dimension 6 have `l/2 = 3` and force 12 zeros among the 147
@@ -196,15 +223,17 @@ nonnegative exponents::
     sage: [(row['dimension'], row['multiplicity'], row['zeros'])
     ....:  for row in data if row['type'] == 'quaternionic']
     [(6, 6, 6), (6, 6, 6), (8, 8, 0)]
-    sage: o.lyapunov_exponents_forced_zeros()
+    sage: c.lyapunov_exponents_forced_zeros()
     12
 
 Beyond regular origamis
 -----------------------
 
-The other examples of the articles cited above are not regular: the
-quaternionic covers `\tilde{L}` and `\tilde{X}(d)` of [FilForMat18]_, the
-quasi-regular origamis `M_n` and the cyclic covers of [MatYocZmi12]_. Their
-forced zeros need the decomposition of the homology of an origami that is not
-regular, which ``isotypic_hodge_data()`` does not compute yet: it raises
-``NotImplementedError`` on them.
+The other examples of the articles cited above are not regular covers of the
+torus with one branch point, and ``as_regular_cover()`` raises ``ValueError``
+on an origami that is not regular. The quaternionic covers `\tilde{L}` and
+`\tilde{X}(d)` of [FilForMat18]_ and the cyclic covers of [MatYocZmi12]_ are
+regular covers of another base: ``RegularCover.isotypic_hodge_data()`` applies
+to the cover built by the method ``regular_cover`` of the permutation of the
+base. The quasi-regular origamis `M_n` of [MatYocZmi12]_ are not regular
+covers and stay out of reach.
