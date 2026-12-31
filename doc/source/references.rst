@@ -46,9 +46,16 @@ References
    Siegel-Veech constants"
    Publ. Math., Inst. Hautes Étud. Sci. 97, 61-179 (2003).
 
+.. [FarKra92] H. M. Farkas, I. Kra "Riemann surfaces", second edition
+   Graduate Texts in Mathematics 71, Springer-Verlag, New York (1992).
+
 .. [FilForMat18] S. Filip, G. Forni, C. Matheus "Quaternionic covers and
    monodromy of the Kontsevich-Zorich cocycle in orthogonal groups"
    J. Eur. Math. Soc. 20, No. 1, 165-198 (2018).
+
+.. [ForMatZor14] G. Forni, C. Matheus, A. Zorich "Zero Lyapunov exponents of
+   the Hodge bundle"
+   Comment. Math. Helv. 89, No. 2, 489-535 (2014).
 
 .. [FreKes86] H. Fredricksen, I. J. Kessler "An algorithm for generating
    necklaces of beads in two colors"

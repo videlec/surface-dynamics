@@ -2940,6 +2940,8 @@ class RegularCover(PermutationCover):
             sage: p.regular_cover(Zmod(6), [5, 3, 2]).local_monodromies()
             [f, f^3, f^3, f^5]
 
+        A cover of an Abelian differential of genus two::
+
             sage: p = iet.Permutation('a b c d', 'd c b a')
             sage: pp = p.regular_cover(G, [a, b, a*b, G.one()])
             sage: pp.local_monodromies()
@@ -2947,7 +2949,7 @@ class RegularCover(PermutationCover):
             sage: pp.profile()
             [12, 12, 12, 12]
 
-        TESTS::
+        TESTS:
 
         Over a reduced base::
 
@@ -2966,8 +2968,28 @@ class RegularCover(PermutationCover):
             sage: pp.profile()
             [6, 6, 2, 2, 2, 2, 2, 2]
         """
+        return self._words_to_monodromies(self._singularity_words())
+
+    def _words_to_monodromies(self, words):
+        r"""
+        Return the product in the deck group of each word of ``words``.
+
+        INPUT:
+
+        - ``words`` -- a list in the format of :meth:`_singularity_words`
+
+        OUTPUT: a list of elements of :meth:`group`, one for each word
+
+        EXAMPLES::
+
+            sage: from surface_dynamics import *
+            sage: p = iet.Permutation('a b', 'b a')
+            sage: pp = p.regular_cover(Zmod(5), [1, 3])
+            sage: pp._words_to_monodromies([(2, [(0, 1), (1, 1)]), (2, [(1, -1)]), (2, [])])
+            [f^4, f^2, 1]
+        """
         out = []
-        for _, word in self._singularity_words():
+        for _, word in words:
             g = self._grp.one()
             for i, s in word:
                 g = g * (self._elts[i] if s == 1 else self._invs[i])
@@ -3072,10 +3094,279 @@ class RegularCover(PermutationCover):
 
         d = self.degree()
 
+        words = self._singularity_words()
         p = []
-        for (a, _), g in zip(self._singularity_words(), self.local_monodromies()):
+        for (a, _), g in zip(words, self._words_to_monodromies(words)):
             o = g.order()
             assert d % o == 0
             p.extend([o * a] * (d // o))
 
         return Partition(sorted(p, reverse=True))
+
+    def isotypic_hodge_data(self):
+        r"""
+        Return the Hodge data of the isotypic components of the cohomology of
+        this regular cover.
+
+        The deck group `G` acts on `H^1` of the cover, which splits along the
+        irreducible characters `\chi` of `G`. Let `g_0` be the genus of the
+        base, `n` the number of its singularities, marked points included,
+        and `c_1, \ldots, c_n` their local monodromies, `c_j` of order `N_j`.
+        Let `m_{j,i}` be the multiplicity of the eigenvalue
+        `e^{2 i \pi i / N_j}` of `c_j` in the representation of `\chi`, and
+        `t = 1` if `\chi` is the trivial character, `t = 0` otherwise. The
+        multiplicity `l` of `\chi` in `H^1` and its multiplicities `p` in
+        `H^{1,0}` and `q` in `H^{0,1}` are given by the Chevalley-Weil formula
+
+        .. MATH::
+
+            l &= (2 g_0 - 2 + n) \dim \chi - \sum_{j=1}^n m_{j,0} + 2 t \\
+            q &= (g_0 - 1) \dim \chi
+                 + \sum_{j=1}^n \sum_{i=1}^{N_j - 1} \frac{i}{N_j} m_{j,i} + t \\
+            p &= l - q
+
+        The convention, over an Abelian and over a quadratic base, is the
+        following: `c_j` is the element returned by
+        :meth:`local_monodromies`, a counterclockwise turn around the
+        singularity; `\chi` is the character of the action of the group on
+        `H^1` by pullback `g \mapsto g^*`; `q` is the multiplicity in
+        `H^{0,1}`. The opposite choice of one of the first two exchanges `p`
+        and `q`.
+
+        The formula follows from the Eichler trace formula ([FarKra92]_,
+        V.2.9) applied to the elements of the group. Over the torus with one
+        branch point, it is the formula of the method ``isotypic_hodge_data``
+        of the regular origamis ([FilForMat18]_, Theorem 1.4).
+
+        By the Frobenius-Schur indicator of `\chi`, its type is real, complex
+        or quaternionic, and `p = q` for the real and the quaternionic
+        characters. The non-negative exponents of
+        :meth:`lyapunov_exponents_H_plus` contain at least `|p - q| \dim \chi`
+        zeros for a pair of complex conjugate characters ([ForMatZor14]_,
+        Theorem 4) and `\dim \chi` zeros for a quaternionic character with
+        `l/2` odd ([MatYocZmi16]_). This count is a lower bound: it is exact
+        when the restriction of the Kontsevich-Zorich cocycle to the isotypic
+        component is Zariski dense in `SU(p, q)` or `SO^*(l)`, which is not
+        checked.
+
+        The row of the trivial character describes the pullback of `H^1` of
+        the base: `l = 2 g_0` and `(p, q) = (g_0, g_0)`. The cover need not be
+        orientable: the rows describe `H^1` of the cover surface, the `H^+` of
+        :meth:`lyapunov_exponents_H_plus`.
+
+        OUTPUT: a list of dictionaries, one for each irreducible character of
+        :meth:`group` up to complex conjugation, in the order of the
+        irreducible characters of GAP (a complex pair at its first member),
+        with keys:
+
+        - ``'character'`` -- the character, a class function of
+          :meth:`group`; for a complex pair, the character with `p \geq q`
+          (the first one if `p = q`)
+
+        - ``'real_character'`` -- the tuple of the values on the conjugacy
+          classes of GAP of the character, or of its sum with its conjugate
+          for a complex pair; it is accepted as ``characters`` by
+          :meth:`isotypic_projectors` and as ``isotypic_decomposition`` by
+          :meth:`lyapunov_exponents_H_plus`
+
+        - ``'dimension'`` -- the dimension of the character
+
+        - ``'type'`` -- ``'real'``, ``'complex'`` or ``'quaternionic'``
+
+        - ``'multiplicity'`` -- the multiplicity `l` of the character in `H^1`
+
+        - ``'signature'`` -- the pair `(p, q)`
+
+        - ``'zeros'`` -- the number of zeros forced among the non-negative
+          exponents of `H^+` (counting the two characters of a complex pair)
+
+        EXAMPLES:
+
+        A cover of the torus whose group is the quaternion group. The
+        character of dimension 2 is quaternionic and forces two zeros::
+
+            sage: from surface_dynamics import *
+            sage: def rows(data):
+            ....:     return [(row['dimension'], row['type'], row['multiplicity'],
+            ....:              row['signature'], row['zeros']) for row in data]
+            sage: p = iet.Permutation('a b', 'b a')
+            sage: G = QuaternionGroup()
+            sage: a, b = G.gens()
+            sage: pp = p.regular_cover(G, [b, a])
+            sage: pp.stratum()
+            H_3(1^4)
+            sage: data = pp.isotypic_hodge_data()
+            sage: rows(data)
+            [(1, 'real', 2, (1, 1), 0),
+             (1, 'real', 0, (0, 0), 0),
+             (1, 'real', 0, (0, 0), 0),
+             (1, 'real', 0, (0, 0), 0),
+             (2, 'quaternionic', 2, (1, 1), 2)]
+            sage: data[4]['character'].values()
+            [2, 0, -2, 0, 0]
+
+        A pair of complex conjugate characters over a quadratic base::
+
+            sage: q = iet.GeneralizedPermutation('e a a', 'b b c c d d e')
+            sage: qq = q.regular_cover(Zmod(3), [1, 2, 2, 2, 2])
+            sage: qq.stratum()
+            Q_4(7, 1^5)
+            sage: data = qq.isotypic_hodge_data()
+            sage: rows(data)
+            [(1, 'real', 0, (0, 0), 0), (1, 'complex', 4, (3, 1), 2)]
+            sage: data[1]['character'].values()
+            [1, zeta3, -zeta3 - 1]
+            sage: chi = data[1]['real_character']
+            sage: chi
+            (2, -1, -1)
+            sage: qq.isotypic_projectors(characters=chi)[1] == [4]
+            True
+
+        A quaternionic character over a base of genus two::
+
+            sage: r = iet.Permutation('a b c d', 'd c b a')
+            sage: rr = r.regular_cover(G, [a, b, a*b, G.one()])
+            sage: rr.stratum()
+            H_11(5^4)
+            sage: rows(rr.isotypic_hodge_data())
+            [(1, 'real', 4, (2, 2), 0),
+             (1, 'real', 2, (1, 1), 0),
+             (1, 'real', 2, (1, 1), 0),
+             (1, 'real', 2, (1, 1), 0),
+             (2, 'quaternionic', 6, (3, 3), 2)]
+
+        TESTS:
+
+        The torus and an unramified cover of the torus::
+
+            sage: p.regular_cover(Zmod(1), [0, 0]).isotypic_hodge_data()
+            [{'character': Character of Multiplicative Abelian group isomorphic to C1,
+              'dimension': 1,
+              'multiplicity': 2,
+              'real_character': (1,),
+              'signature': (1, 1),
+              'type': 'real',
+              'zeros': 0}]
+            sage: rows(p.regular_cover(Zmod(2), [1, 1]).isotypic_hodge_data())
+            [(1, 'real', 2, (1, 1), 0), (1, 'real', 0, (0, 0), 0)]
+
+        A reduced base::
+
+            sage: s = Stratum({2: 1, -1: 2}, k=2).permutation_representative()
+            sage: rows(s.regular_cover(Zmod(2), [1, 1, 1, 1]).isotypic_hodge_data())
+            [(1, 'real', 2, (1, 1), 0), (1, 'real', 2, (1, 1), 0)]
+        """
+        from sage.groups.class_function import ClassFunction
+        from sage.rings.integer_ring import ZZ
+        from sage.rings.rational_field import QQ
+        from sage.rings.universal_cyclotomic_field import UniversalCyclotomicField
+
+        UCF = UniversalCyclotomicField()
+        G = libgap(self.group())
+        table = G.CharacterTable()
+        characters = list(table.Irr())
+        n = int(G.ConjugacyClasses().Length())
+        indicators = [ZZ(i) for i in libgap.Indicator(table, characters, 2)]
+        values = [tuple(UCF(chi[j]) for j in range(n)) for chi in characters]
+        dimensions = [ZZ(chi.Degree()) for chi in characters]
+
+        g0 = ZZ(self._base.stratum().surface_genus())
+        monodromies = []
+        for c in self.local_monodromies():
+            c = to_gap(c)
+            N = ZZ(c.Order())
+            monodromies.append((N, UCF.zeta(N), [c**j for j in range(N)]))
+
+        # m_{j,i} is the scalar product of the restriction of chi to <c_j>
+        # with the character of <c_j> that sends c_j to exp(2 i pi i / N_j)
+        signatures = []
+        for chi, vals, d in zip(characters, values, dimensions):
+            t = int(all(x.is_one() for x in vals))
+            l = (2 * g0 - 2 + len(monodromies)) * d + 2 * t
+            q = QQ((g0 - 1) * d + t)
+            for N, z, powers in monodromies:
+                chi_c = [UCF(g ** chi) for g in powers]
+                for i in range(N):
+                    m = sum(chi_c[j] * z**(-i * j % N) for j in range(N)) / N
+                    if not m.is_rational() or QQ(m) not in ZZ or QQ(m) < 0:
+                        raise RuntimeError("invalid multiplicity %s of an eigenvalue of a local monodromy" % m)
+                    m = ZZ(QQ(m))
+                    if i == 0:
+                        l -= m
+                    else:
+                        q += QQ((i, N)) * m
+            if q not in ZZ or q < 0 or q > l:
+                raise RuntimeError("invalid Hodge multiplicity %s of a character of multiplicity %s" % (q, l))
+            signatures.append((ZZ(l - q), ZZ(q)))
+
+        # A failure of one of the checks below is a broken invariant of the
+        # computation, not a user error.
+        g = self.genus()
+        if sum((p + q) * d for (p, q), d in zip(signatures, dimensions)) != 2 * g:
+            raise RuntimeError("the multiplicities do not sum up to 2g")
+        if sum(q * d for (p, q), d in zip(signatures, dimensions)) != g:
+            raise RuntimeError("the multiplicities in H^{0,1} do not sum up to g")
+
+        rows = []
+        done = set()
+        for k, d in enumerate(dimensions):
+            if k in done:
+                continue
+            p, q = signatures[k]
+            chi = characters[k]
+            real_character = values[k]
+            if indicators[k] == 0:
+                kk = values.index(tuple(x.conjugate() for x in values[k]))
+                done.add(kk)
+                real_character = tuple(x + y for x, y in zip(values[k], values[kk]))
+                if p < q:
+                    chi = characters[kk]
+                    p, q = signatures[kk]
+                kind = 'complex'
+                zeros = (p - q) * d
+            elif indicators[k] == -1:
+                if (p + q) % 2:
+                    raise RuntimeError("odd multiplicity %s of a quaternionic character" % (p + q))
+                kind = 'quaternionic'
+                zeros = d if ((p + q) // 2) % 2 else ZZ.zero()
+            else:
+                kind = 'real'
+                zeros = ZZ.zero()
+            if kind != 'complex' and p != q:
+                raise RuntimeError("signature (%s, %s) of a real-valued character" % (p, q))
+            rows.append({'character': ClassFunction(self.group(), chi),
+                         'real_character': real_character,
+                         'dimension': d, 'type': kind,
+                         'multiplicity': p + q, 'signature': (p, q),
+                         'zeros': zeros})
+
+        if [row['real_character'] for row in rows] != list(self._real_characters()[0]):
+            raise RuntimeError("the real characters of the rows are not those of the isotypic projectors")
+        return rows
+
+    def lyapunov_exponents_forced_zeros(self):
+        r"""
+        Return the number of zeros forced among the non-negative Lyapunov
+        exponents of `H^+` of this regular cover by its deck group.
+
+        It is the sum of the column ``'zeros'`` of
+        :meth:`isotypic_hodge_data`, a lower bound of the number of zeros
+        among the exponents of :meth:`lyapunov_exponents_H_plus`.
+
+        EXAMPLES::
+
+            sage: from surface_dynamics import *
+            sage: p = iet.Permutation('a b', 'b a')
+            sage: G = QuaternionGroup()
+            sage: a, b = G.gens()
+            sage: p.regular_cover(G, [b, a]).lyapunov_exponents_forced_zeros()
+            2
+            sage: p.regular_cover(Zmod(2), [1, 1]).lyapunov_exponents_forced_zeros()
+            0
+
+            sage: q = iet.GeneralizedPermutation('e a a', 'b b c c d d e')
+            sage: q.regular_cover(Zmod(3), [1, 2, 2, 2, 2]).lyapunov_exponents_forced_zeros()
+            2
+        """
+        from sage.rings.integer_ring import ZZ
+        return sum((row['zeros'] for row in self.isotypic_hodge_data()), ZZ.zero())
