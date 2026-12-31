@@ -3152,7 +3152,8 @@ class RegularCover(PermutationCover):
         The row of the trivial character describes the pullback of `H^1` of
         the base: `l = 2 g_0` and `(p, q) = (g_0, g_0)`. The cover need not be
         orientable: the rows describe `H^1` of the cover surface, the `H^+` of
-        :meth:`lyapunov_exponents_H_plus`.
+        :meth:`lyapunov_exponents_H_plus`. Its `H^-` is read on the rows of
+        :meth:`orientation_cover`.
 
         OUTPUT: a list of dictionaries, one for each irreducible character of
         :meth:`group` up to complex conjugation, in the order of the
@@ -3370,3 +3371,154 @@ class RegularCover(PermutationCover):
         """
         from sage.rings.integer_ring import ZZ
         return sum((row['zeros'] for row in self.isotypic_hodge_data()), ZZ.zero())
+
+    def orientation_cover(self, certificate=False):
+        r"""
+        Return the orientation cover of this regular cover, as a regular cover
+        of the same base.
+
+        The orientation cover is the double cover on which the quadratic
+        differential of this cover is the square of an Abelian differential.
+        It is this cover itself when it is orientable.
+
+        Let `G` be the deck group and `g_a` the element of
+        :meth:`monodromy` attached to the letter `a`. When this cover is not
+        orientable, its orientation cover is the regular cover of the base by
+        the pairs `(g_a, \varepsilon_a)`, of group `G \times \ZZ/2`, where
+        `\varepsilon_a` is the generator of `\ZZ/2` if the two occurrences of
+        `a` are on the same line of the base, and is trivial if `a` is on both
+        lines. The pairs generate the whole product: they generate a subgroup
+        that maps onto `G`, and it is the graph of a morphism `G \to \ZZ/2`
+        only when the cover is orientable.
+
+        The involution `\tau = (1, \varepsilon)`, with `\varepsilon` the
+        generator of `\ZZ/2`, is central: an irreducible character `\chi` of
+        `G \times \ZZ/2` satisfies `\chi(\tau) = \pm \dim \chi`. The rows of
+        :meth:`isotypic_hodge_data` of the orientation cover split
+        accordingly:
+
+        - the rows with `\chi(\tau) = \dim \chi` describe the invariant part
+          `H^+`: their characters are those of `G` and they are the rows of
+          this cover;
+
+        - the rows with `\chi(\tau) \not= \dim \chi` describe the
+          anti-invariant part `H^-`.
+
+        The Lyapunov exponents of the part of a row are given by
+        ``cover.lyapunov_exponents_H_plus(isotypic_decomposition=row['real_character'])``
+        where ``cover`` is the orientation cover.
+
+        INPUT:
+
+        - ``certificate`` -- boolean (default: ``False``); whether to return
+          the involution `\tau` as well
+
+        OUTPUT: a regular cover, or, if ``certificate`` is ``True``, a pair
+        ``(cover, tau)`` where ``tau`` is an element of ``cover.group()``, or
+        ``None`` when this cover is orientable
+
+        EXAMPLES:
+
+        A cyclic cover of the pillowcase. It is `M_5(2, 1, 1, 1)` of
+        [EskKonZor11]_ and its orientation cover is `M_{10}(7, 1, 1, 1)`,
+        whose `H^-` has the exponents `1, 0, 0, 0, 0`::
+
+            sage: from surface_dynamics import *
+            sage: p = iet.GeneralizedPermutation('c a a', 'b b c', alphabet='abc')
+            sage: c = p.regular_cover(Zmod(5), [2, 1, 3])
+            sage: c.is_orientable()
+            False
+            sage: c.stratum()
+            Q_4(3^4)
+            sage: cc, tau = c.orientation_cover(certificate=True)
+            sage: cc
+            Regular cover of degree 10 with group <pc group of size 10 with 2 generators> of the permutation:
+            c a a
+            b b c
+            sage: cc.stratum()
+            H_9(4^4)
+            sage: cc.stratum() == c.stratum().orientation_cover()
+            True
+            sage: tau
+            f2
+            sage: tau.order()
+            2
+
+        The rows of the cover, then those of `H^-` and of `H^+` in its
+        orientation cover::
+
+            sage: def rows(data):
+            ....:     return [(row['dimension'], row['type'], row['multiplicity'],
+            ....:              row['signature'], row['zeros']) for row in data]
+            sage: rows(c.isotypic_hodge_data())
+            [(1, 'real', 0, (0, 0), 0),
+             (1, 'complex', 2, (2, 0), 2),
+             (1, 'complex', 2, (1, 1), 0)]
+            sage: data = cc.isotypic_hodge_data()
+            sage: minus = [row for row in data if row['character'](tau) != row['dimension']]
+            sage: rows(minus)
+            [(1, 'real', 2, (1, 1), 0),
+             (1, 'complex', 2, (2, 0), 2),
+             (1, 'complex', 2, (2, 0), 2)]
+            sage: rows(row for row in data if row['character'](tau) == row['dimension'])
+            [(1, 'real', 0, (0, 0), 0),
+             (1, 'complex', 2, (1, 1), 0),
+             (1, 'complex', 2, (2, 0), 2)]
+
+        The zeros forced by the deck group in `H^+`, in the whole cohomology
+        of the orientation cover and in `H^-`::
+
+            sage: c.lyapunov_exponents_forced_zeros()
+            2
+            sage: cc.lyapunov_exponents_forced_zeros()
+            6
+            sage: sum(row['zeros'] for row in minus)
+            4
+
+        An orientable cover is its own orientation cover::
+
+            sage: c = iet.Permutation('a b', 'b a').regular_cover(Zmod(2), [1, 1])
+            sage: c.orientation_cover() is c
+            True
+            sage: c.orientation_cover(certificate=True)[1] is None
+            True
+            sage: c = iet.GeneralizedPermutation('a a b', 'b c c').regular_cover(Zmod(4), [1, 2, 1])
+            sage: c.orientation_cover() is c
+            True
+            sage: c.orientation_cover(certificate=True)[1] is None
+            True
+
+        TESTS:
+
+        With the trivial group, `H^-` is that of the base::
+
+            sage: q = iet.GeneralizedPermutation('a a b c d', 'b e d c f f e')
+            sage: c = q.regular_cover(Zmod(1), [0] * 6)
+            sage: cc, tau = c.orientation_cover(certificate=True)
+            sage: cc.stratum(fake_zeros=False)
+            H_3(2, 1^2)
+            sage: q.stratum().orientation_cover()
+            H_3(2, 1^2)
+            sage: data = cc.isotypic_hodge_data()
+            sage: rows(data)
+            [(1, 'real', 2, (1, 1), 0), (1, 'real', 4, (2, 2), 0)]
+            sage: [row['character'](tau) for row in data]
+            [1, -1]
+        """
+        if self.is_orientable():
+            return (self, None) if certificate else self
+
+        rank = self._base.alphabet().rank
+        both = set(map(rank, self._base[0])) & set(map(rank, self._base[1]))
+
+        C = libgap.CyclicGroup(2)
+        D = libgap.DirectProduct(self._gap_grp, C)
+        embedding = libgap.Embedding(D, 1)
+        tau = libgap.Image(libgap.Embedding(D, 2), C.GeneratorsOfGroup()[0])
+        elements = []
+        for i, g in enumerate(self._gap_elts):
+            g = libgap.Image(embedding, g)
+            elements.append(g if i in both else g * tau)
+
+        cover = RegularCover(self._base, D, elements)
+        return (cover, cover.group()(tau)) if certificate else cover

@@ -46,6 +46,13 @@
   origami, and the documentation page "Zero Lyapunov exponents of regular
   covers", which tests the regular examples of Matheus, Yoccoz and Zmiaikou.
 
+* Added ``RegularCover.orientation_cover()``, the orientation double cover of a
+  regular cover that is not orientable, as a regular cover of the same
+  permutation of group `G \times \ZZ/2` (`G` the group of the cover). With
+  ``certificate=True`` it also returns the involution: the rows of
+  ``isotypic_hodge_data()`` of the orientation cover whose character is not
+  trivial on it describe `H^-`.
+
 * Added ``origamis.RegularOrigami``, the regular origami of a finite group with
   two generators: its squares are the elements of the group, and the two
   generators give the right and the top neighbours. The group and the
