@@ -39,12 +39,6 @@ from surface_dynamics.interval_exchanges.template import PermutationIET
 _MulGroups = Groups()
 _AddGroups = AdditiveGroups()
 
-try:
-    libgap_fail = libgap.fail
-except AttributeError:
-    # broken in old SageMath
-    libgap_fail = libgap.eval("fail")
-
 
 def to_gap(g):
     try:
@@ -626,7 +620,12 @@ class PermutationCover:
 
     def is_orientable(self) -> bool:
         r"""
-        Test whether this permutation cover has an orientable foliation.
+        Return whether this cover is a translation surface.
+
+        Orient each sheet of the cover by a sign. Crossing a letter that is on
+        a single line of the base flips the sign of the sheet, while crossing a
+        letter that is on both lines keeps it. The cover is a translation
+        surface when no sheet gets two signs.
 
         EXAMPLES::
 
@@ -647,31 +646,58 @@ class PermutationCover:
             ('(1,2)', '()', '(1,2)') True
             ('(1,2)', '(1,2)', '()') False
             ('(1,2)', '(1,2)', '(1,2)') False
+
+        For a regular cover::
+
+            sage: p = iet.GeneralizedPermutation('a a b c d', 'b e d c f f e')
+            sage: G = Zmod(2)
+            sage: p.regular_cover(G, [1, 1, 1, 1, 1, 1]).is_orientable()
+            False
+            sage: p.regular_cover(G, [0, 1, 1, 1, 0, 0]).is_orientable()
+            False
+            sage: p.regular_cover(G, [1, 0, 0, 0, 1, 1]).is_orientable()
+            True
+
+            sage: p = iet.GeneralizedPermutation('a a b', 'b c c')
+            sage: G = GL(2, GF(3))
+            sage: g1 = G([[2,0],[0,1]])
+            sage: g2 = G([[2,1],[2,0]])
+            sage: p.regular_cover(G, [g1, g2, g1]).is_orientable()
+            True
+
+        TESTS::
+
+            sage: p = iet.GeneralizedPermutation('c a a', 'b b c', alphabet='abc')
+            sage: G = libgap.AbelianGroup([2, 2])
+            sage: f1, f2 = G.GeneratorsOfGroup()
+            sage: p.regular_cover(G, [f1, f1*f2, f1*f2]).is_orientable()
+            False
+
+            sage: q = Stratum({2: 1, -1: 2}, k=2).permutation_representative()
+            sage: q.regular_cover(Zmod(2), [1, 1, 1, 1]).is_orientable()
+            False
+
+            sage: p = iet.GeneralizedPermutation('0 1 2 2', '1 3 3 0')
+            sage: p.cover(['(1,2)'] * 4).is_orientable()
+            False
         """
-        from surface_dynamics.interval_exchanges.template import PermutationIET
         if isinstance(self._base, PermutationIET):
             return True
-        if any(x % 2 for x in self.profile()):
-            return False
 
-        # here we unfold the holonomy, i.e. try to orient each copy with +1
-        # or -1
-        signs = [+1] + [None] * (self.degree() - 1)
-        todo = [0]
         A = self._base.alphabet()
-        p0 = set(map(A.rank, self._base[0]))
-        p1 = set(map(A.rank, self._base[1]))
-        inv_letters = p0.symmetric_difference(p1)
+        both = set(map(A.rank, self._base[0])) & set(map(A.rank, self._base[1]))
+        signs = [None] * self.degree()
+        signs[0] = 1
+        todo = [0]
         while todo:
             i = todo.pop()
-            s = signs[i]
-            assert s is not None
-            for j in inv_letters:
-                ii = self._permut_cover[j][i]
+            for j, perm in enumerate(self._permut_cover):
+                ii = perm[i]
+                s = signs[i] if j in both else -signs[i]
                 if signs[ii] is None:
-                    signs[ii] = -s
+                    signs[ii] = s
                     todo.append(ii)
-                elif signs[ii] != -s:
+                elif signs[ii] != s:
                     return False
         return True
 
@@ -3053,47 +3079,3 @@ class RegularCover(PermutationCover):
             p.extend([o * a] * (d // o))
 
         return Partition(sorted(p, reverse=True))
-
-    def is_orientable(self) -> bool:
-        r"""
-        Return whether this regular cover parametrizes translation surfaces.
-
-        EXAMPLES::
-
-            sage: from surface_dynamics import *
-            sage: p = iet.GeneralizedPermutation('a a b c d', 'b e d c f f e')
-            sage: G = Zmod(2)
-            sage: p.regular_cover(G, [1, 1, 1, 1, 1, 1]).is_orientable()
-            False
-            sage: p.regular_cover(G, [0, 1, 1, 1, 0, 0]).is_orientable()
-            False
-            sage: p.regular_cover(G, [1, 0, 0, 0, 1, 1]).is_orientable()
-            True
-
-            sage: p = iet.GeneralizedPermutation('a a b', 'b c c')
-            sage: G = GL(2, GF(3))
-            sage: g1 = G([[2,0],[0,1]])
-            sage: g2 = G([[2,1],[2,0]])
-            sage: p.regular_cover(G, [g1, g2, g1]).is_orientable()
-            True
-        """
-        if isinstance(self._base, PermutationIET):
-            return True
-        if self.degree() % 2:
-            return False
-
-        G = self._gap_grp
-        C = libgap.CyclicGroup(2)
-        g, = C.GeneratorsOfGroup()
-        o = C.Identity()
-        p = self._base
-        images = [None] * len(p)
-        for i in range(2):
-            for j in range(len(p._labels[i])):
-                lab = p._labels[i][j]
-                if images[lab] is None:
-                    if p._twin[i][j][0] == i:
-                        images[lab] = g
-                    else:
-                        images[lab] = o
-        return libgap.GroupHomomorphismByImages(G, C, self._gap_elts, images) != libgap_fail
