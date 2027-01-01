@@ -3141,7 +3141,8 @@ class RegularCover(PermutationCover):
         By the Frobenius-Schur indicator of `\chi`, its type is real, complex
         or quaternionic, and `p = q` for the real and the quaternionic
         characters. The non-negative exponents of
-        :meth:`lyapunov_exponents_H_plus` contain at least `|p - q| \dim \chi`
+        :meth:`~PermutationCover.lyapunov_exponents_H_plus` contain at least
+        `|p - q| \dim \chi`
         zeros for a pair of complex conjugate characters ([ForMatZor14]_,
         Theorem 4) and `\dim \chi` zeros for a quaternionic character with
         `l/2` odd ([MatYocZmi16]_). This count is a lower bound: it is exact
@@ -3152,7 +3153,8 @@ class RegularCover(PermutationCover):
         The row of the trivial character describes the pullback of `H^1` of
         the base: `l = 2 g_0` and `(p, q) = (g_0, g_0)`. The cover need not be
         orientable: the rows describe `H^1` of the cover surface, the `H^+` of
-        :meth:`lyapunov_exponents_H_plus`. Its `H^-` is read on the rows of
+        :meth:`~PermutationCover.lyapunov_exponents_H_plus`. Its `H^-` is read
+        on the rows of
         :meth:`orientation_cover`.
 
         OUTPUT: a list of dictionaries, one for each irreducible character of
@@ -3167,8 +3169,9 @@ class RegularCover(PermutationCover):
         - ``'real_character'`` -- the tuple of the values on the conjugacy
           classes of GAP of the character, or of its sum with its conjugate
           for a complex pair; it is accepted as ``characters`` by
-          :meth:`isotypic_projectors` and as ``isotypic_decomposition`` by
-          :meth:`lyapunov_exponents_H_plus`
+          :meth:`~PermutationCover.isotypic_projectors` and as
+          ``isotypic_decomposition`` by
+          :meth:`~PermutationCover.lyapunov_exponents_H_plus`
 
         - ``'dimension'`` -- the dimension of the character
 
@@ -3352,7 +3355,8 @@ class RegularCover(PermutationCover):
 
         It is the sum of the column ``'zeros'`` of
         :meth:`isotypic_hodge_data`, a lower bound of the number of zeros
-        among the exponents of :meth:`lyapunov_exponents_H_plus`.
+        among the exponents of
+        :meth:`~PermutationCover.lyapunov_exponents_H_plus`.
 
         EXAMPLES::
 
